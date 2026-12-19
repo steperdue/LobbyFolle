@@ -1,35 +1,32 @@
-import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
-import { createRoom, fetchRoomByCode, touchRoom, type Room } from '../lib/api'
+import { useCallback, useEffect, useState } from 'react'
+import { createRoom, fetchRoomByCode, touchRoom, GameError, type Room } from '../lib/api'
 
-// Crea (o riusa) una stanza per la TV. Il codice resta nell'URL, così basta ricaricare.
-export function useTvRoom(): { room: Room | null; error: string | null } {
+// La TV può creare una partita nuova oppure mostrare una partita creata da un telefono,
+// inserendone il codice. Il codice resta nell'URL, così basta ricaricare.
+export function useTvRoom() {
   const [room, setRoom] = useState<Room | null>(null)
+  const [booted, setBooted] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    const codeFromUrl = new URLSearchParams(location.search).get('room')?.toUpperCase() ?? null
-
     async function boot() {
-      try {
-        let existing: Room | null = null
-        if (codeFromUrl) existing = await fetchRoomByCode(codeFromUrl)
-        if (cancelled) return
-        if (existing) {
-          setRoom(existing)
-          history.replaceState(null, '', `/tv?room=${existing.code}`)
-          return
+      const code = new URLSearchParams(location.search).get('room')?.toUpperCase() ?? null
+      if (code) {
+        try {
+          const existing = await fetchRoomByCode(code)
+          if (cancelled) return
+          if (existing) {
+            setRoom(existing)
+            setBooted(true)
+            return
+          }
+          setError('Questa partita non esiste più (o è scaduta). Creane una nuova o inserisci di nuovo il codice.')
+        } catch {
+          if (!cancelled) setError('Errore di connessione. Riprova.')
         }
-        const code = await createRoom()
-        if (cancelled) return
-        history.replaceState(null, '', `/tv?room=${code}`)
-        const created = await fetchRoomByCode(code)
-        if (cancelled) return
-        setRoom(created)
-      } catch {
-        if (!cancelled) setError('Errore di connessione. Ricarica la pagina.')
       }
+      if (!cancelled) setBooted(true)
     }
     boot()
     return () => {
@@ -37,26 +34,22 @@ export function useTvRoom(): { room: Room | null; error: string | null } {
     }
   }, [])
 
-  // Se la stanza svanisce (scaduta), la TV ne crea una nuova
-  useEffect(() => {
-    if (!room) return
-    const ch = supabase
-      .channel(`room-${room.id}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${room.id}` },
-        (payload) => {
-          const fresh = payload.new as Room
-          setRoom(fresh)
-        },
-      )
-      .subscribe()
-    return () => {
-      supabase.removeChannel(ch)
-    }
-  }, [room?.id])
+  const enterRoom = useCallback(async (code: string) => {
+    const existing = await fetchRoomByCode(code)
+    if (!existing) throw new GameError('Codice non trovato. Controlla sulla TV o su chi ha creato la partita.')
+    history.replaceState(null, '', `/tv.html?room=${existing.code}`)
+    setRoom(existing)
+  }, [])
 
-  // Finché la TV è aperta, la stanza resta "viva" (non scade mai finché qualcuno la guarda)
+  const createAndEnter = useCallback(async () => {
+    const code = await createRoom()
+    history.replaceState(null, '', `/tv.html?room=${code}`)
+    const created = await fetchRoomByCode(code)
+    if (!created) throw new GameError('Errore di connessione. Riprova.')
+    setRoom(created)
+  }, [])
+
+  // Finché la TV è aperta, la partita resta "viva" (non scade mai finché qualcuno la guarda)
   useEffect(() => {
     if (!room) return
     touchRoom(room.id)
@@ -64,5 +57,32 @@ export function useTvRoom(): { room: Room | null; error: string | null } {
     return () => clearInterval(iv)
   }, [room?.id])
 
-  return { room, error }
+  // Aggiornamenti in tempo reale della partita (es. fase iniziata)
+  useEffect(() => {
+    if (!room) return
+    const ch = supabaseChannel(room.id, setRoom)
+    return () => {
+      supabaseRemove(ch)
+    }
+  }, [room?.id])
+
+  return { room, booted, error, enterRoom, createAndEnter, clearError: () => setError(null) }
+}
+
+import { supabase } from '../lib/supabase'
+import type { RealtimeChannel } from '@supabase/supabase-js'
+
+function supabaseChannel(roomId: string, onUpdate: (r: Room) => void): RealtimeChannel {
+  return supabase
+    .channel(`room-${roomId}`)
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` },
+      (payload) => onUpdate(payload.new as Room),
+    )
+    .subscribe()
+}
+
+function supabaseRemove(ch: RealtimeChannel) {
+  supabase.removeChannel(ch)
 }

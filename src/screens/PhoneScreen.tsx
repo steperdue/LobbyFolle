@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { joinRoom, leaveRoom, setReady, startGame, type Room } from '../lib/api'
+import { joinRoom, leaveRoom, setReady, startGame, createRoom, fetchRoomByCode, type Room } from '../lib/api'
 import { useLobby } from '../hooks/useLobby'
 import { getPlayerKey, normalizeCode } from '../lib/identity'
 import { BigButton, PlayerCard, Sticker } from '../components/ui'
@@ -53,7 +53,92 @@ export function PhoneScreen() {
 }
 
 function JoinForm({ onJoined }: { onJoined: (s: Session) => void }) {
-  const [code, setCode] = useState(() => normalizeCode(new URLSearchParams(location.search).get('c') || ''))
+  const [mode, setMode] = useState<'choose' | 'enter' | 'creating'>(() =>
+    new URLSearchParams(location.search).get('c') ? 'enter' : 'choose',
+  )
+  const [createdRoom, setCreatedRoom] = useState<Room | null>(null)
+  const [joinError, setJoinError] = useState<string | null>(null)
+
+  if (mode === 'creating') {
+    return (
+      <div className="felt felt-texture flex min-h-screen items-center justify-center">
+        <p className="font-display text-xl text-cream/80">Si prepara il tavolo…</p>
+      </div>
+    )
+  }
+
+  if (mode === 'choose') {
+    return (
+      <div className="felt felt-texture min-h-screen p-5 pb-10">
+        <div className="mx-auto flex max-w-md flex-col items-stretch gap-4">
+          <div className="flex items-center justify-between pt-2">
+            <h1 className="font-display text-4xl leading-tight text-gold drop-shadow-[0_3px_0_rgba(0,0,0,0.4)]">
+              LobbyFolle
+            </h1>
+            <span className="rotate-3 text-4xl">🃏</span>
+          </div>
+          <p className="font-semibold text-cream/85">
+            Un gioco di carte da tavolo, i telefoni sono le vostre mani.
+          </p>
+          <div className="card-3d mt-2 flex flex-col gap-4 rounded-2xl p-5">
+            <button
+              onClick={async () => {
+                setMode('creating')
+                try {
+                  const code = await createRoom()
+                  const created = await fetchRoomByCode(code)
+                  if (!created) throw new Error('Errore di connessione. Riprova.')
+                  history.replaceState(null, '', `/?c=${code}`)
+                  setCreatedRoom(created)
+                  setMode('enter')
+                } catch (e) {
+                  setJoinError(e instanceof Error ? e.message : 'Errore di connessione. Riprova.')
+                  setMode('choose')
+                }
+              }}
+              className="w-full rounded-xl bg-ok px-4 py-5 font-display text-xl text-white shadow-md transition active:translate-y-[3px]"
+            >
+              Crea una nuova partita
+            </button>
+            <div className="text-center text-sm font-bold text-wood-600">oppure</div>
+            <BigButton onClick={() => setMode('enter')} variant="gold">
+              Entra con un codice
+            </BigButton>
+          </div>
+          {joinError && <p className="min-h-6 text-center font-bold text-stamp">{joinError}</p>}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <EnterForm
+      onJoined={onJoined}
+      initialCode={normalizeCode(new URLSearchParams(location.search).get('c') || '')}
+      isHost={createdRoom !== null}
+      hostCode={createdRoom?.code ?? null}
+      onBack={() => {
+        setCreatedRoom(null)
+        setMode('choose')
+      }}
+    />
+  )
+}
+
+function EnterForm({
+  onJoined,
+  initialCode,
+  isHost,
+  hostCode,
+  onBack,
+}: {
+  onJoined: (s: Session) => void
+  initialCode: string
+  isHost: boolean
+  hostCode: string | null
+  onBack: () => void
+}) {
+  const [code, setCode] = useState(initialCode || hostCode || '')
   const [nickname, setNickname] = useState('')
   const [gender, setGender] = useState<'m' | 'f'>('m')
   const [error, setError] = useState<string | null>(null)
@@ -61,7 +146,7 @@ function JoinForm({ onJoined }: { onJoined: (s: Session) => void }) {
 
   async function join() {
     if (!code.trim()) {
-      setError('Scrivi il codice che vedi sulla TV.')
+      setError('Scrivi il codice della partita.')
       return
     }
     if (!nickname.trim()) {
@@ -93,10 +178,21 @@ function JoinForm({ onJoined }: { onJoined: (s: Session) => void }) {
           </h1>
           <span className="rotate-3 text-4xl">🃏</span>
         </div>
-        <p className="font-semibold text-cream/85">
-          Un gioco di carte da tavolo, i telefoni sono le vostre mani. Entra con il codice della
-          partita.
-        </p>
+        {isHost ? (
+          <div className="card-3d rounded-2xl p-5 text-center">
+            <p className="font-bold text-ink">Partita creata! Il tuo codice è</p>
+            <p className="font-display text-5xl tracking-widest text-ink">{hostCode}</p>
+            <p className="mt-2 text-sm font-semibold text-wood-600">
+              Scrivilo anche sulla TV (oppure apri lì il sito e scegli «Mostra questa partita»), poi
+              iscriviti qui sotto con il tuo nickname.
+            </p>
+          </div>
+        ) : (
+          <p className="font-semibold text-cream/85">
+            Un gioco di carte da tavolo, i telefoni sono le vostre mani. Entra con il codice della
+            partita.
+          </p>
+        )}
 
         <div className="card-3d mt-2 flex flex-col gap-4 rounded-2xl p-5">
           <label className="block font-bold text-ink">
@@ -146,6 +242,14 @@ function JoinForm({ onJoined }: { onJoined: (s: Session) => void }) {
         <BigButton onClick={join} disabled={busy}>
           {busy ? 'Attendi…' : 'Prendi posto al tavolo'}
         </BigButton>
+        {!isHost && (
+          <button
+            className="text-sm font-semibold text-cream/70 underline"
+            onClick={onBack}
+          >
+            Torna indietro
+          </button>
+        )}
       </div>
     </div>
   )

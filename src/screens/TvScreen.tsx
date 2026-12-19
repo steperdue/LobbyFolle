@@ -1,29 +1,101 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useLobby } from '../hooks/useLobby'
 import { useTvRoom } from '../hooks/useTvRoom'
-import { secondsSince } from '../lib/identity'
-import { Die, PlayerCard, Sticker } from '../components/ui'
+import { normalizeCode, secondsSince } from '../lib/identity'
+import { BigButton, Die, PlayerCard } from '../components/ui'
+import { useState } from 'react'
 
 const GAME_SECONDS = 180
 
+function TvSetup({
+  error,
+  enterRoom,
+  createAndEnter,
+  clearError,
+}: {
+  error: string | null
+  enterRoom: (code: string) => Promise<void>
+  createAndEnter: () => Promise<void>
+  clearError: () => void
+}) {
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [localError, setLocalError] = useState<string | null>(null)
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true)
+    setLocalError(null)
+    clearError()
+    try {
+      await fn()
+    } catch (e) {
+      setLocalError(e instanceof Error ? e.message : 'Errore di connessione. Riprova.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="felt felt-texture flex min-h-screen flex-col items-center justify-center gap-8 p-8">
+      <div className="flex items-center gap-4">
+        <span className="text-6xl">🃏</span>
+        <h1 className="font-display text-6xl text-gold drop-shadow-[0_4px_0_rgba(0,0,0,0.4)]">
+          LobbyFolle
+        </h1>
+      </div>
+      <p className="text-2xl font-bold text-cream/85">Bene, questo è il tavolo. Cosa facciamo?</p>
+
+      <div className="wood w-full max-w-md rounded-3xl p-8">
+        <div className="card-3d flex flex-col gap-6 rounded-2xl p-6">
+          <button
+            onClick={() => run(createAndEnter)}
+            disabled={busy}
+            className="w-full rounded-xl bg-ok px-4 py-5 font-display text-xl text-white shadow-md transition active:translate-y-[3px] disabled:opacity-40"
+          >
+            Crea una nuova partita
+          </button>
+          <div className="text-center text-sm font-bold text-wood-600">oppure</div>
+          <label className="block font-bold text-ink">
+            Ho già un codice (creato da un telefono)
+            <input
+              value={code}
+              onChange={(e) => setCode(normalizeCode(e.target.value))}
+              maxLength={4}
+              autoCapitalize="characters"
+              autoComplete="off"
+              placeholder="ABCD"
+              className="mt-1 w-full rounded-lg border-2 border-wood-600 bg-white px-3 py-3 text-center text-3xl uppercase tracking-[0.35em] text-ink focus:border-ink focus:outline-none focus:ring-4 focus:ring-gold"
+            />
+          </label>
+          <BigButton
+            onClick={() => code.trim() && run(() => enterRoom(code.trim()))}
+            disabled={busy || code.trim().length !== 4}
+          >
+            Mostra questa partita
+          </BigButton>
+        </div>
+      </div>
+      {(localError || error) && (
+        <p className="max-w-md text-center text-xl font-bold text-stamp">{localError || error}</p>
+      )}
+    </div>
+  )
+}
+
 export function TvScreen() {
-  const { room, error } = useTvRoom()
+  const { room, booted, error, enterRoom, createAndEnter, clearError } = useTvRoom()
   const lobby = useLobby(room, null)
 
-  if (error) {
-    return (
-      <div className="felt felt-texture flex min-h-screen flex-col items-center justify-center gap-6 p-8 text-center">
-        <Sticker className="text-2xl">OLATA! PLOBLEMA</Sticker>
-        <p className="card-3d max-w-xl rounded-2xl p-6 text-3xl font-bold text-ink">{error}</p>
-      </div>
-    )
-  }
-  if (!room) {
+  if (!booted) {
     return (
       <div className="felt felt-texture flex min-h-screen items-center justify-center">
         <p className="font-display text-3xl text-cream/80">Si prepara il tavolo…</p>
       </div>
     )
+  }
+
+  if (!room) {
+    return <TvSetup error={error} enterRoom={enterRoom} createAndEnter={createAndEnter} clearError={clearError} />
   }
 
   const joinUrl = `${location.origin}/?c=${room.code}`
