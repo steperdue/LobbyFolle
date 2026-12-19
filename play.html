@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spifferata</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0e1a40;--ink2:#17275c;--paper:#e9edf7;--tape:#ffd400;--stamp:#e0243a;--ok:#1f9d63;--mut:#8f9bc4}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:#fff;font:17px/1.4 Archivo,system-ui,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px);max-width:560px;margin:0 auto}
+h1,h2{font-family:'Archivo Black',Impact,sans-serif;margin:0 0 10px;line-height:1.05;letter-spacing:.2px}
+h1{font-size:40px}h2{font-size:25px}
+.tape{display:inline-block;background:var(--tape);color:var(--ink);font-family:'Archivo Black',Impact,sans-serif;padding:3px 10px;transform:rotate(-2deg);margin-bottom:12px}
+.card{background:var(--paper);color:var(--ink);border-radius:6px;padding:14px;margin:0 0 12px;border-left:6px solid var(--tape)}
+.card h3{margin:0 0 4px;font-size:19px}
+.hint{font-size:14px;color:#51608f;margin:0 0 6px}
+label{display:block;font-weight:600;margin-top:10px}
+input,textarea{width:100%;font:inherit;padding:11px;border:2px solid #aeb8d8;border-radius:4px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:3px solid var(--tape);border-color:var(--ink)}
+input.bad{border-color:var(--stamp)}
+button{font:inherit;font-family:'Archivo Black',Impact,sans-serif;font-size:18px;width:100%;padding:14px;border:0;border-radius:4px;background:var(--tape);color:var(--ink);margin:6px 0;cursor:pointer}
+button:disabled{opacity:.4}
+button.alt{background:transparent;color:#fff;border:2px solid var(--mut)}
+button.on{background:var(--ok);color:#fff}
+.opt{display:block;text-align:left;font-family:Archivo,sans-serif;font-weight:600;font-size:18px;background:var(--paper);color:var(--ink);border-left:6px solid var(--tape)}
+.opt.sel{background:var(--tape)}
+.opt small{display:block;font-weight:400;color:var(--stamp);font-size:13px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.pl{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ink2)}
+.pl.off{opacity:.4}
+.tm{float:right;font-family:'Archivo Black',Impact,sans-serif;font-size:30px;color:var(--tape)}
+.prompt{font-size:23px;font-weight:800;margin:6px 0 14px}
+.err{color:#ff8a98;min-height:22px}
+.pts{color:var(--tape);font-family:'Archivo Black',Impact,sans-serif}
+.stamp{color:var(--stamp);font-family:'Archivo Black',Impact,sans-serif;border:2px solid var(--stamp);padding:0 6px;transform:rotate(-3deg);display:inline-block;font-size:14px}
+@media (prefers-reduced-motion:no-preference){button:active{transform:scale(.98)}}
+</style></head><body>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+let S=null,off=0,es=null,me=JSON.parse(localStorage.getItem('spif')||'null'),lastKey='',drafts={},sent={},flushed=false,timer;
+const Q={azione:n=>['Per 50 euro, '+n+' sarebbe capace di…','Un verbo all’infinito, es. mangiare un grillo vivo'],
+ frase:n=>['La frase che '+n+' dice quando sta perdendo una discussione.','Parola per parola'],
+ oggetto:n=>['La cosa più imbarazzante che '+n+' tiene in casa.','Con un / una / uno, es. una parrucca usata']};
+const act=b=>post('/api/act',{code:me.code,pid:me.pid,...b});
+function joinScreen(err){
+  const c=new URLSearchParams(location.search).get('c')||'';
+  $('#app').innerHTML=`<span class="tape">CONFIDENZIALE</span><h1>Spifferata</h1><p>Entra con il codice che vedi sulla TV.</p>
+  <label>Codice stanza<input id="c" value="${esc(c)}" maxlength="4" autocapitalize="characters" autocomplete="off"></label>
+  <label>Nickname<input id="n" maxlength="12" autocomplete="off"></label>
+  <label>Gli altri parlano di te al…</label><div class="row"><button class="alt" id="gm" onclick="setG('m')">maschile</button><button class="alt" id="gf" onclick="setG('f')">femminile</button></div>
+  <div class="err" id="e">${esc(err||'')}</div><button onclick="join()">Entra</button>`;
+  setG(window.G||'m');
+}
+function setG(g){window.G=g;$('#gm').className=g==='m'?'on':'alt';$('#gf').className=g==='f'?'on':'alt'}
+async function join(){
+  const r=await post('/api/join',{code:$('#c').value.trim(),nick:$('#n').value,g:window.G});
+  if(r.error){$('#e').textContent=r.error;return}
+  me={code:r.code,pid:r.pid};localStorage.setItem('spif',JSON.stringify(me));connect();
+}
+function connect(){
+  if(es)es.close();
+  es=new EventSource('/events?room='+me.code+'&pid='+me.pid);
+  es.onmessage=e=>{S=JSON.parse(e.data);off=S.now-Date.now();render()};
+  es.addEventListener('gone',()=>{localStorage.removeItem('spif');me=null;es.close();joinScreen('Partita non più disponibile')});
+}
+const nm=id=>(S.players.find(p=>p.id===id)||{}).nick||'?';
+const board=()=>[...S.players].sort((a,b)=>b.score-a.score).map((p,i)=>`<div class="pl"><span>${i+1}. ${esc(p.nick)}</span><span class="pts">${p.score}</span></div>`).join('');
+const tm=()=>`<span class="tm" id="tm"></span>`;
+function render(){
+  const key=S.phase+(S.round||'');
+  if((S.phase==='dossier'||S.phase==='qpWrite')&&key===lastKey)return;
+  lastKey=key;flushed=false;const a=$('#app');
+  const p=S.phase;
+  if(p==='lobby'){
+    const mine=S.players.find(x=>x.id===me.pid)||{},all=S.players.length>=S.min&&S.players.every(x=>x.ready||!x.on);
+    a.innerHTML=`<span class="tape">Stanza ${esc(S.code)}</span><h2>Sala d’attesa</h2>${S.players.map(x=>`<div class="pl ${x.on?'':'off'}"><span>${esc(x.nick)}</span><span>${x.ready?'pronto':'…'}</span></div>`).join('')}
+    <p class="hint">Servono almeno ${S.min} giocatori, tutti pronti.</p>
+    <button class="${mine.ready?'on':''}" onclick="act({type:'ready'})">${mine.ready?'Pronto ✓ (tocca per annullare)':'Sono pronto'}</button>
+    ${S.host===me.pid?`<button ${all?'':'disabled'} onclick="act({type:'start'})">Inizia la partita</button>`:''}`;
+  }else if(p==='dossier'){
+    drafts={...(S.drafts||{})};
+    a.innerHTML=`${tm()}<span class="tape">Prima di iniziare…</span><p>Scrivi su questi amici. Tutti i campi sono obbligatori.</p>`+S.targets.map(t=>`<div class="card"><h3>${esc(t.nick)}</h3>`+['azione','frase','oggetto'].map(f=>{const q=Q[f](t.nick),k=t.id+'|'+f;return `<label>${esc(q[0])}</label><p class="hint">${esc(q[1])}</p><input data-k="${k}" data-f="${f}" maxlength="60" value="${esc(drafts[k]||'')}" oninput="onIn(this)">`}).join('')+`</div>`).join('')+`<div class="err" id="e"></div><button id="sb" onclick="submitD()" disabled>Invia</button>`;
+    document.querySelectorAll('input[data-k]').forEach(onIn);
+  }else if(p==='cocoPick'){
+    a.innerHTML=`${tm()}<span class="tape">Round ${S.round}/${S.total}</span><div class="prompt">${esc(S.text)}</div>`+(S.played?`<div class="card">Carta giocata ✓<br>Aspetta gli altri.</div>`:'<p class="hint">Scegli la carta più crudele. Il nome sotto è la persona su cui è stata scritta: se azzecchi il bersaglio, bonus.</p>'+S.hand.map(c=>`<button class="opt" onclick="act({type:'play',cid:'${c.id}'})">${esc(c.text)}${c.about?`<small>scritta su ${esc(c.about)}</small>`:''}</button>`).join(''));
+  }else if(p==='cocoVote'){
+    a.innerHTML=`${tm()}<span class="tape">Vota</span><div class="prompt">${esc(S.text)}</div>${S.me===S.target?'<p class="hint">Sei il bersaglio: il tuo voto vale triplo.</p>':''}`+S.cards.map((c,i)=>`<button class="opt ${S.voted===i?'sel':''}" ${i===S.mine?'disabled':''} onclick="act({type:'vote',i:${i}})">${esc(c)}${i===S.mine?'<small>la tua</small>':''}</button>`).join('');
+  }else if(p==='cocoReveal'||p==='qpReveal'){
+    a.innerHTML=`<span class="tape">Risultato</span><div class="prompt">${esc(S.text)}</div>`+S.res.map(r=>`<div class="card"><b>${esc(r.text)}</b><br>${esc(r.by)} · <span class="pts">+${r.pts}</span> ${r.win?'<span class="stamp">VINCE</span>':''} ${r.centro?'<span class="stamp">CENTRO su '+esc(r.about)+'</span>':''} ${r.strac?'<span class="stamp">STRACCIATA</span>':''}</div>`).join('')+`<h2>Classifica</h2>${board()}`;
+  }else if(p==='qpWrite'){
+    if(!S.tasks||!S.tasks.length){a.innerHTML='<h2>Guarda la TV</h2>';return}
+    a.innerHTML=`${tm()}<span class="tape">Duello</span><p>Rispondi nel modo più cattivo possibile.</p>`+S.tasks.map(t=>`<div class="card"><h3>${esc(t.text)}</h3><textarea id="a${t.pi}" rows="2" maxlength="80">${esc(t.ans)}</textarea><button onclick="ans(${t.pi})" id="b${t.pi}">${t.ans?'Inviata ✓':'Invia'}</button></div>`).join('');
+  }else if(p==='qpVote'){
+    const can=S.canVote;
+    a.innerHTML=`${tm()}<span class="tape">Duello ${S.round}/${S.total}</span><div class="prompt">${esc(S.text)}</div>`+(can?(S.me===S.target?'<p class="hint">Sei il bersaglio: il tuo voto vale triplo.</p>':'')+S.answers.map((t,i)=>`<button class="opt ${S.voted===i?'sel':''}" onclick="act({type:'vote',i:${i}})">${esc(t)}</button>`).join(''):'<div class="card">'+(S.mine>=0?'Stai duellando: guarda la TV.':'Non puoi votare questo duello.')+'</div>');
+  }else if(p==='end'){
+    a.innerHTML=`<span class="tape">Fine</span><h1>Classifica</h1>${board()}<h2>I dossier</h2>`+S.dossier.map(d=>`<div class="card"><h3>${esc(d.nick)}</h3>${d.items.map(i=>`<p style="margin:4px 0">${esc(i.t)} <span class="hint">— ${esc(i.by)}</span></p>`).join('')}</div>`).join('');
+  }
+}
+function valid(){const ins=[...document.querySelectorAll('input[data-k]')];let ok=true;ins.forEach(i=>{const v=i.value.trim(),bad=v.length<2||(i.dataset.f==='oggetto'&&!/^(un|uno|una|un’|un')/i.test(v));if(bad)ok=false;i.classList.toggle('bad',v.length>0&&bad&&i.dataset.f==='oggetto')});return ok}
+let dt;function onIn(i){drafts[i.dataset.k]=i.value;$('#sb').disabled=!valid();clearTimeout(dt);dt=setTimeout(flush,600);$('#e').textContent=''}
+function flush(){Object.entries(drafts).forEach(([k,v])=>act({type:'draft',k,v}))}
+async function submitD(){if(!valid())return;flush();await act({type:'submit'});$('#app').innerHTML='<span class="tape">Inviato</span><h2>Ora aspetta gli altri</h2><p>Guarda la TV.</p>'}
+async function ans(pi){const t=$('#a'+pi).value.trim();if(!t)return;await act({type:'answer',pi,text:t});$('#b'+pi).textContent='Inviata ✓'}
+setInterval(()=>{
+  if(!S||!S.endsAt)return;const left=Math.max(0,Math.ceil((S.endsAt-Date.now()-off)/1000)),t=$('#tm');if(t)t.textContent=left;
+  if(S.phase==='dossier'&&left<=5&&!flushed){flushed=true;if($('#sb')){flush();if(valid())act({type:'submit'})}}
+},250);
+if(me)connect();else joinScreen();
+</script></body></html>
