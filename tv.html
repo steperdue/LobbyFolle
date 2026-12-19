@@ -1,64 +1,18 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spifferata · TV</title>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-:root{--ink:#0e1a40;--ink2:#17275c;--paper:#e9edf7;--tape:#ffd400;--stamp:#e0243a;--ok:#1f9d63;--mut:#8f9bc4}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--ink);color:#fff;font:600 clamp(18px,2.2vw,32px)/1.35 Archivo,system-ui,sans-serif}
-body{display:flex;flex-direction:column;padding:2.2vw 3vw}
-h1,h2{font-family:'Archivo Black',Impact,sans-serif;margin:0 0 .4em;line-height:1}
-h1{font-size:clamp(48px,9vw,140px)}h2{font-size:clamp(28px,4vw,64px)}
-.tape{display:inline-block;background:var(--tape);color:var(--ink);font-family:'Archivo Black',Impact,sans-serif;padding:.1em .5em;transform:rotate(-2deg);margin-bottom:.5em;align-self:flex-start}
-main{flex:1;display:flex;flex-direction:column;min-height:0}
-.prompt{font-size:clamp(28px,4.2vw,70px);font-weight:800;line-height:1.15;margin:.2em 0 .6em;max-width:28ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1.2vw}
-.card{background:var(--paper);color:var(--ink);border-left:.5vw solid var(--tape);border-radius:6px;padding:1vw 1.4vw}
-.big{font-size:clamp(26px,3.2vw,52px);font-weight:800}
-.code{font-family:'Archivo Black',Impact,sans-serif;font-size:clamp(70px,14vw,220px);letter-spacing:.08em;color:var(--tape);line-height:1}
-.lobby{display:flex;gap:4vw;align-items:center;flex-wrap:wrap}
-.chips{display:flex;flex-wrap:wrap;gap:.6vw;margin-top:.6em}
-.chip{padding:.15em .7em;border:2px solid var(--mut);border-radius:99px}
-.chip.ok{background:var(--ok);border-color:var(--ok)}
-.chip.off{opacity:.4}
-.tm{position:fixed;top:2vw;right:3vw;font-family:'Archivo Black',Impact,sans-serif;font-size:clamp(40px,6vw,100px);color:var(--tape)}
-.pts{color:var(--stamp);font-family:'Archivo Black',Impact,sans-serif}
-.stamp{color:var(--stamp);font-family:'Archivo Black',Impact,sans-serif;border:3px solid var(--stamp);padding:0 .3em;transform:rotate(-3deg);display:inline-block;font-size:.7em}
-.foot{display:flex;flex-wrap:wrap;gap:1.4vw;font-size:.7em;color:var(--mut);border-top:2px solid var(--ink2);padding-top:.6vw;margin-top:1vw}
-.foot b{color:var(--tape)}
-.row{display:flex;justify-content:space-between;border-bottom:2px solid var(--ink2);padding:.3em 0}
-.dos{columns:2 340px;gap:1.6vw}.dos .card{break-inside:avoid;margin-bottom:1vw;font-size:.72em}
-</style></head><body>
-<div class="tm" id="tm"></div><main id="m"></main><div class="foot" id="f"></div>
-<script>
-const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S=null,off=0,code=new URLSearchParams(location.search).get('room');
-async function boot(){
-  if(!code){code=(await fetch('/api/create',{method:'POST',body:'{}'}).then(r=>r.json())).code;history.replaceState(0,'','/tv?room='+code)}
-  const es=new EventSource('/events?room='+code);
-  es.onmessage=e=>{S=JSON.parse(e.data);off=S.now-Date.now();render()};
-  es.addEventListener('gone',()=>{history.replaceState(0,'','/tv');location.reload()});
-}
-const chips=()=>`<div class="chips">${S.players.map(p=>`<span class="chip ${S.acted.includes(p.id)?'ok':''} ${p.on?'':'off'}">${esc(p.nick)}</span>`).join('')}</div>`;
-const res=r=>r.map(x=>`<div class="card"><span class="big">${esc(x.text)}</span><br>${esc(x.by)} <span class="pts">+${x.pts}</span> ${x.win?'<span class="stamp">VINCE</span>':''} ${x.centro?'<span class="stamp">CENTRO su '+esc(x.about)+'</span>':''} ${x.strac?'<span class="stamp">STRACCIATA</span>':''}</div>`).join('');
-function render(){
-  const p=S.phase,m=$('#m');
-  $('#f').innerHTML=p==='lobby'?'':[...S.players].sort((a,b)=>b.score-a.score).map(x=>`<span>${esc(x.nick)} <b>${x.score}</b></span>`).join('');
-  if(p==='lobby'){
-    const url=location.origin+'/?c='+S.code;
-    m.innerHTML=`<span class="tape">CONFIDENZIALE</span><h1>Spifferata</h1><div class="lobby"><div><div>Entra da <b>${esc(location.host)}</b> con il codice</div><div class="code">${esc(S.code)}</div></div><img alt="QR code" width="240" height="240" style="background:#fff;padding:10px;border-radius:6px" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}"></div>
-    <div class="chips">${S.players.map(x=>`<span class="chip ${x.ready?'ok':''} ${x.on?'':'off'}">${esc(x.nick)}${x.ready?' ✓':''}</span>`).join('')||'<span class="chip off">Nessuno è ancora entrato</span>'}</div>
-    <p>Servono almeno ${S.min} giocatori, tutti pronti. Il primo che è entrato preme «Inizia».</p>`;
-  }else if(p==='dossier')m.innerHTML=`<span class="tape">Prima di iniziare…</span><h2>Scrivete sugli altri. Senza pietà.</h2><p>Ognuno scrive su 3 amici. Chi ha finito si illumina.</p>${chips()}`;
-  else if(p==='cocoPick')m.innerHTML=`<span class="tape">Round ${S.round}/${S.total}</span><div class="prompt">${esc(S.text)}</div><p>Scegliete la carta dal telefono.</p>${chips()}`;
-  else if(p==='cocoVote')m.innerHTML=`<span class="tape">Votate</span><div class="prompt">${esc(S.text)}</div><div class="grid">${S.cards.map(c=>`<div class="card big">${esc(c)}</div>`).join('')}</div>${chips()}`;
-  else if(p==='cocoReveal')m.innerHTML=`<span class="tape">Risultato</span><div class="prompt">${esc(S.text)}</div><div class="grid">${res(S.res)}</div>`;
-  else if(p==='qpWrite')m.innerHTML=`<span class="tape">Duelli</span><h2>Scrivete la risposta più cattiva.</h2><p>Ognuno ha 1 o 2 domande sul telefono.</p>${chips()}`;
-  else if(p==='qpVote')m.innerHTML=`<span class="tape">Duello ${S.round}/${S.total}</span><div class="prompt">${esc(S.text)}</div><div class="grid">${S.answers.map(t=>`<div class="card big">${esc(t)}</div>`).join('')}</div>${chips()}`;
-  else if(p==='qpReveal')m.innerHTML=`<span class="tape">Duello ${S.round}/${S.total}</span><div class="prompt">${esc(S.text)}</div><div class="grid">${res(S.res)}</div>`;
-  else if(p==='end')m.innerHTML=`<span class="tape">Fine</span><h1>${esc([...S.players].sort((a,b)=>b.score-a.score)[0].nick)} vince</h1>${[...S.players].sort((a,b)=>b.score-a.score).map((x,i)=>`<div class="row"><span>${i+1}. ${esc(x.nick)}</span><span class="pts">${x.score}</span></div>`).join('')}<h2 style="margin-top:1em">I dossier, con i colpevoli</h2><div class="dos">${S.dossier.map(d=>`<div class="card"><b>${esc(d.nick)}</b>${d.items.map(i=>`<div>${esc(i.t)} <i style="color:#51608f">— ${esc(i.by)}</i></div>`).join('')}</div>`).join('')}</div>`;
-}
-setInterval(()=>{const t=$('#tm');if(!S||!S.endsAt){t.textContent='';return}t.textContent=Math.max(0,Math.ceil((S.endsAt-Date.now()-off)/1000))},250);
-boot();
-</script></body></html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spifferata · TV</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main-tv.tsx"></script>
+  </body>
+</html>

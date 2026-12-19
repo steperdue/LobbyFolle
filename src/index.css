@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0e1a40;
+  --color-ink2: #17275c;
+  --color-paper: #e9edf7;
+  --color-tape: #ffd400;
+  --color-stamp: #e0243a;
+  --color-ok: #1f9d63;
+  --color-mut: #8f9bc4;
+  --font-display: "Archivo Black", Impact, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  background: #0e1a40;
+  color: #fff;
+  font-family: Archivo, system-ui, sans-serif;
+}
+
+@keyframes stamp-in {
+  0% {
+    transform: scale(1.6) rotate(-10deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(-3deg);
+    opacity: 1;
+  }
+}
+
+.stamp-in {
+  animation: stamp-in 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-in {
+    animation: none;
+  }
+}
