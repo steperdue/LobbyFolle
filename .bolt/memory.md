@@ -24,15 +24,17 @@
 
 - Stack: Vite + React; Supabase for lobby sync, presence, and persistence. Env vars `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` set in hosting settings; never commit secrets.
 - Supabase RLS enabled with policies verified.
-- Presence: same player ID auto-rejoins after reload; offline players removed after 30s in lobby; room expires after 4h inactivity (TV heartbeat keeps it alive); max 12 players; entry locked once game starts.
+- Presence: same player ID auto-rejoins after reload; presence renewed via client-side heartbeat every ~8s (phones previously dropped offline after ~15s and were removed after 30s — fixed). Offline players removed after 30s in lobby; room expires after 4h inactivity (TV heartbeat keeps it alive); max 12 players; entry locked once game starts.
 - Host ("Capo stanza") can start only with ≥4 players all ready.
-- Fixed redirect-loop bug that reloaded the page on published hosting and wiped entered code/nickname — removed the automatic URL-rewriting script; page must stay static once loaded (state must persist on reload where possible).
-- Verified DB error messages: "Codice non trovato", "Nickname già preso", "Stanza piena", "La partita è già iniziata".
+- Static hosting must serve SPA routes: redirect rules added for `/tv` and `/tv.html` on both Netlify and Vercel (was 404 on static hosting).
+- No automatic URL-rewriting scripts; page must stay static once loaded (state must persist on reload where possible).
+- Verified DB error messages: "Codice non trovato", "Nickname già preso", "Stanza piena", "La partita è già iniziata". Live-tested backend flows (create, join, realtime, presence) work correctly with the app's key.
 - Renamed to LobbyFolle across UI, package name, README, migrations; no residual old-name references.
 - Legacy `server.js` and `play.html` removed; game theme/content migrated.
 
 ## Open questions & assumptions
 
 - In-game (post-lobby) flow not yet confirmed — next phase likely.
+- User reported "non funziona"; two root causes identified and fixed (presence heartbeat, `/tv` routing). Await user confirmation that the fix resolves it; if not, need exact symptom and screen (TV vs phone, create vs join).
 - Possible future polish: custom card backs, cartoon deck, card-dealing animation at start.
 - Testing assumes 4 phones or 4 browser windows (one incognito for distinct identity).

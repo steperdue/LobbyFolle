@@ -73,18 +73,26 @@ export function useLobby(room: Room | null, playerKey: string | null): LobbyView
         channel.track({ at: Date.now() })
       }
     })
+    // I telefoni rinnovano la presenza: senza questo, dopo poco tutti apparirebbero offline
+    let heartbeat: number | undefined
+    if (playerKey) {
+      heartbeat = window.setInterval(() => {
+        channel.track({ at: Date.now() })
+      }, 8000)
+    }
     const iv = setInterval(() => {
       const now = Date.now()
       setOnlineKeys(
         new Set(
           [...lastSeenRef.current.entries()]
-            .filter(([, t]) => now - t < ONLINE_WINDOW_MS)
+            .filter(([, t]) => now - t < ONLINE_WINDOW_MS * 2)
             .map(([k]) => k),
         ),
       )
     }, 3000)
     return () => {
       clearInterval(iv)
+      if (heartbeat !== undefined) clearInterval(heartbeat)
       supabase.removeChannel(channel)
     }
   }, [roomCode, playerKey])
