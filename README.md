@@ -1,22 +1,41 @@
 # Spifferata
 
-Party game per telefoni + TV. Nessuna dipendenza: serve solo Node 18+.
+Party game per telefoni + TV. La TV mostra codice stanza e QR; i telefoni sono i controller. Questa versione usa Supabase per la sincronizzazione in tempo reale: nessun server da gestire, funziona pubblicato come sito statico.
 
-## Provarlo sul PC (2 minuti)
-1. `node server.js`
-2. Sulla TV/portatile apri http://localhost:3000/tv
-3. I telefoni (stessa Wi-Fi) aprono http://IP-DEL-PC:3000 e inseriscono il codice.
+## Come pubblicare il sito
 
-## Metterlo online gratis (Render)
-1. Crea un account su github.com e un nuovo repository vuoto (es. `spifferata`).
-2. Nel repository: "Add file" → "Upload files" e carica TUTTO il contenuto di questa cartella (server.js, package.json, la cartella public con i due file). Conferma con "Commit".
-3. Vai su render.com, registrati (anche con GitHub) → "New +" → "Web Service" → scegli il repository.
-4. Imposta: Runtime **Node**, Build Command lasciato vuoto (o `npm install`), Start Command `npm start`, Instance Type **Free**. Premi "Create Web Service".
-5. Dopo 1–2 minuti ottieni un indirizzo tipo `https://spifferata.onrender.com`.
-6. La TV apre `https://spifferata.onrender.com/tv`: compare codice e QR. Gli amici inquadrano il QR dal telefono.
+1. Carica il progetto su GitHub (tutti i file tranne `node_modules` e `dist`).
+2. Su Netlify (o Vercel, o Cloudflare Pages): "Add new site" → "Import an existing project" → scegli il repository.
+3. Comando di build: `npm run build` · Cartella da pubblicare: `dist`.
+4. Le chiavi di Supabase (già presenti nel file `.env` del progetto) vanno inserite anche nelle impostazioni del sito, come `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+5. Al termine ottieni un indirizzo tipo `https://spifferata.netlify.app`.
 
-## Da sapere
-- Il piano gratuito di Render si "addormenta" dopo 15 minuti senza visite: apri /tv 5 minuti prima della festa, la prima apertura può metterci circa un minuto.
-- Lo stato delle partite è in memoria: se il servizio si riavvia, la stanza si perde. Basta crearne una nuova.
-- Il QR code usa il servizio api.qrserver.com, quindi la TV deve avere internet.
-- Giocatori: da 4 a 12. Durata circa 25 minuti.
+## Come aprire la TV
+
+- Apri `https://indirizzo-del-sito/tv` sul browser della TV (o `https://indirizzo-del-sito/tv.html`).
+- Compare subito il codice di 4 lettere e il QR: non serve configurare nulla.
+- Il codice resta nell'indirizzo (`/tv?room=ABCD`), quindi se la TV si ricarica la stanza non cambia.
+
+## Come testare con 4 telefoni (o 4 schede del browser)
+
+1. Ogni telefono inquadra il QR mostrato sulla TV (o apre l'indirizzo del sito e scrive il codice).
+2. In ogni telefono: nickname (max 12 caratteri, non due uguali nella stessa stanza) e scelta maschile/femminile.
+3. Ognuno preme «Sono pronto». Servono almeno 4 giocatori, tutti pronti.
+4. Il primo entrato è il Capo stanza: sul suo telefono compare «Inizia la partita», attivo solo con almeno 4 giocatori tutti pronti.
+5. Se non hai 4 telefoni: apri la stessa pagina in 4 finestre del browser. Per simulare telefoni diversi usa una finestra in incognito (ha un'identità separata).
+
+## Regole della lobby
+
+- Se un telefono si disconnette, il giocatore appare «offline» e dopo 30 secondi viene rimosso (finché la partita non è iniziata).
+- Ricaricando la pagina si rientra automaticamente con lo stesso identità.
+- Le stanze inattive da più di 4 ore sono scadute: la TV deve crearne una nuova.
+- Massimo 12 giocatori. Dopo l'inizio non si può più entrare.
+
+## Struttura del codice
+
+- `tv.html` + `src/main-tv.tsx` → schermo TV. `index.html` + `src/main-phone.tsx` → telefono.
+- `src/screens/` → le due schermate. `src/hooks/` → sincronizzazione in tempo reale (stanze, giocatori, presenza).
+- `src/lib/` → client Supabase, chiamate al database, identità anonima in localStorage.
+- `supabase/migrations/` → tabelle `rooms` e `players` con policy di sicurezza e funzioni lato database (creazione stanza, ingresso con controlli, inizio partita).
+
+Giocatori: da 4 a 12. L'iterazione successiva aggiungerà il gioco vero e proprio dopo l'inizio.

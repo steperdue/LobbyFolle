@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { createRoom, fetchRoomByCode, type Room } from '../lib/api'
+import { createRoom, fetchRoomByCode, touchRoom, type Room } from '../lib/api'
 
 // Crea (o riusa) una stanza per la TV. Il codice resta nell'URL, così basta ricaricare.
 export function useTvRoom(): { room: Room | null; error: string | null } {
@@ -18,6 +18,7 @@ export function useTvRoom(): { room: Room | null; error: string | null } {
         if (cancelled) return
         if (existing) {
           setRoom(existing)
+          history.replaceState(null, '', `/tv?room=${existing.code}`)
           return
         }
         const code = await createRoom()
@@ -53,6 +54,14 @@ export function useTvRoom(): { room: Room | null; error: string | null } {
     return () => {
       supabase.removeChannel(ch)
     }
+  }, [room?.id])
+
+  // Finché la TV è aperta, la stanza resta "viva" (non scade mai finché qualcuno la guarda)
+  useEffect(() => {
+    if (!room) return
+    touchRoom(room.id)
+    const iv = setInterval(() => touchRoom(room.id), 10 * 60 * 1000)
+    return () => clearInterval(iv)
   }, [room?.id])
 
   return { room, error }

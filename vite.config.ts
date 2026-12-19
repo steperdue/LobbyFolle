@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  envPrefix: ['VITE_', 'SUPABASE_'],
   build: {
     rollupOptions: {
       input: {
