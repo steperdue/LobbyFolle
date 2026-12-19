@@ -1,6 +1,6 @@
-# Spifferata
+# LobbyFolle
 
-Party game per telefoni + TV. La TV mostra codice stanza e QR; i telefoni sono i controller. Questa versione usa Supabase per la sincronizzazione in tempo reale: nessun server da gestire, funziona pubblicato come sito statico.
+Party game da tavolo con carte, per telefoni + TV. La TV è il tavolo di gioco: mostra codice, QR e i giocatori seduti; i telefoni sono le carte in mano. La sincronizzazione è su Supabase: nessun server da gestire, funziona pubblicato come sito statico.
 
 ## Come pubblicare il sito
 
@@ -30,6 +30,10 @@ Party game per telefoni + TV. La TV mostra codice stanza e QR; i telefoni sono i
 - Ricaricando la pagina si rientra automaticamente con lo stesso identità.
 - Le stanze inattive da più di 4 ore sono scadute: la TV deve crearne una nuova.
 - Massimo 12 giocatori. Dopo l'inizio non si può più entrare.
+
+## Grafica
+
+Stile gioco da tavolo: tavolo verde feltro, bordo legno, carte color crema con semi e bottoni 3D. Font "Titan One" per i titoli, "Nunito" per il testo (Google Fonts).
 
 ## Struttura del codice
 

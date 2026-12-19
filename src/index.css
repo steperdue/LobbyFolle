@@ -1,31 +1,93 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0e1a40;
-  --color-ink2: #17275c;
-  --color-paper: #e9edf7;
-  --color-tape: #ffd400;
-  --color-stamp: #e0243a;
-  --color-ok: #1f9d63;
-  --color-mut: #8f9bc4;
-  --font-display: "Archivo Black", Impact, sans-serif;
+  --color-felt-900: #0c2e1e;
+  --color-felt-800: #113a27;
+  --color-felt-700: #175033;
+  --color-felt-600: #22744c;
+  --color-wood-900: #3a2210;
+  --color-wood-800: #4a2c14;
+  --color-wood-600: #7a4a22;
+  --color-wood-400: #a86e3c;
+  --color-cream: #fbf3e0;
+  --color-cream-dark: #efe2c4;
+  --color-ink: #2a1d0e;
+  --color-stamp: #d33a2f;
+  --color-gold: #f2b632;
+  --color-ok: #2f9d5f;
+  --color-mut: #9fb09a;
+  --font-display: "Titan One", Impact, sans-serif;
+  --font-body: "Nunito", system-ui, sans-serif;
 }
 
 html,
 body {
   margin: 0;
-  background: #0e1a40;
-  color: #fff;
-  font-family: Archivo, system-ui, sans-serif;
+  background: #0c2e1e;
+  color: #fbf3e0;
+  font-family: "Nunito", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.felt {
+  background:
+    radial-gradient(120% 110% at 50% 0%, #22744c 0%, #175033 45%, #0c2e1e 100%);
+}
+
+.felt-texture {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.03) 0 2px, transparent 2px 4px);
+}
+
+.card-3d {
+  background: #fbf3e0;
+  color: #2a1d0e;
+  border-radius: 14px;
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 3px rgba(74, 44, 20, 0.18);
+}
+
+.card-3d-sm {
+  background: #fbf3e0;
+  color: #2a1d0e;
+  border-radius: 10px;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 2px rgba(74, 44, 20, 0.18);
+}
+
+.wood {
+  background: linear-gradient(180deg, #7a4a22 0%, #5a3418 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.3),
+    0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.stamp {
+  display: inline-block;
+  color: #d33a2f;
+  border: 3px solid #d33a2f;
+  border-radius: 6px;
+  padding: 0 8px;
+  transform: rotate(-6deg);
+  font-family: "Titan One", Impact, sans-serif;
+  line-height: 1.4;
 }
 
 @keyframes stamp-in {
   0% {
-    transform: scale(1.6) rotate(-10deg);
+    transform: scale(1.8) rotate(-14deg);
     opacity: 0;
   }
+  60% {
+    transform: scale(0.95) rotate(-4deg);
+    opacity: 1;
+  }
   100% {
-    transform: scale(1) rotate(-3deg);
+    transform: scale(1) rotate(-6deg);
     opacity: 1;
   }
 }
@@ -34,8 +96,24 @@ body {
   animation: stamp-in 0.35s ease-out both;
 }
 
+@keyframes float-in {
+  0% {
+    transform: translateY(14px) scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.float-in {
+  animation: float-in 0.3s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .stamp-in {
+  .stamp-in,
+  .float-in {
     animation: none;
   }
 }

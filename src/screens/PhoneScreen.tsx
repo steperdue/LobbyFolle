@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { joinRoom, leaveRoom, setReady, startGame, type Room } from '../lib/api'
 import { useLobby } from '../hooks/useLobby'
 import { getPlayerKey, normalizeCode } from '../lib/identity'
-import { BigButton, Tape } from '../components/ui'
+import { BigButton, PlayerCard, Sticker } from '../components/ui'
 
 interface Session {
   roomId: string
@@ -30,18 +30,20 @@ export function PhoneScreen() {
 
   if (fatal) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-        <Tape>SPIFFERATA</Tape>
-        <p>{fatal}</p>
-        <BigButton
-          onClick={() => {
-            saveSession(null)
-            setSession(null)
-            setFatal(null)
-          }}
-        >
-          Torna all'ingresso
-        </BigButton>
+      <div className="felt felt-texture flex min-h-screen flex-col items-center justify-center gap-5 p-6 text-center">
+        <Sticker>LOBBYFOLLE</Sticker>
+        <p className="card-3d rounded-2xl p-5 font-semibold text-ink">{fatal}</p>
+        <div className="w-full max-w-xs">
+          <BigButton
+            onClick={() => {
+              saveSession(null)
+              setSession(null)
+              setFatal(null)
+            }}
+          >
+            Torna all'ingresso
+          </BigButton>
+        </div>
       </div>
     )
   }
@@ -63,7 +65,7 @@ function JoinForm({ onJoined }: { onJoined: (s: Session) => void }) {
       return
     }
     if (!nickname.trim()) {
-      setError('Scrivi un nickname.')
+      setError('Scegli un nickname.')
       return
     }
     setBusy(true)
@@ -83,57 +85,68 @@ function JoinForm({ onJoined }: { onJoined: (s: Session) => void }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col gap-4 p-5 pb-10">
-      <span className="self-start">
-        <Tape>CONFIDENZIALE</Tape>
-      </span>
-      <h1 className="font-display text-4xl leading-tight">Spifferata</h1>
-      <p className="text-mut">Entra con il codice che vedi sulla TV.</p>
+    <div className="felt felt-texture min-h-screen p-5 pb-10">
+      <div className="mx-auto flex max-w-md flex-col items-stretch gap-4">
+        <div className="flex items-center justify-between pt-2">
+          <h1 className="font-display text-4xl leading-tight text-gold drop-shadow-[0_3px_0_rgba(0,0,0,0.4)]">
+            LobbyFolle
+          </h1>
+          <span className="rotate-3 text-4xl">🃏</span>
+        </div>
+        <p className="font-semibold text-cream/85">
+          Un gioco di carte da tavolo, i telefoni sono le vostre mani. Entra con il codice della
+          partita.
+        </p>
 
-      <label className="mt-2 block font-semibold">
-        Codice stanza
-        <input
-          value={code}
-          onChange={(e) => setCode(normalizeCode(e.target.value))}
-          maxLength={4}
-          autoCapitalize="characters"
-          autoComplete="off"
-          placeholder="ABCD"
-          className="mt-1 w-full rounded border-2 border-ink2 bg-white px-3 py-3 text-2xl uppercase tracking-widest text-ink focus:border-ink focus:outline-none focus:ring-4 focus:ring-tape"
-        />
-      </label>
+        <div className="card-3d mt-2 flex flex-col gap-4 rounded-2xl p-5">
+          <label className="block font-bold text-ink">
+            Codice partita
+            <input
+              value={code}
+              onChange={(e) => setCode(normalizeCode(e.target.value))}
+              maxLength={4}
+              autoCapitalize="characters"
+              autoComplete="off"
+              placeholder="ABCD"
+              className="mt-1 w-full rounded-lg border-2 border-wood-600 bg-white px-3 py-3 text-center text-3xl uppercase tracking-[0.35em] text-ink focus:border-ink focus:outline-none focus:ring-4 focus:ring-gold"
+            />
+          </label>
 
-      <label className="block font-semibold">
-        Nickname
-        <input
-          value={nickname}
-          onChange={(e) => setNickname(e.target.value.slice(0, 12))}
-          maxLength={12}
-          autoComplete="off"
-          placeholder="max 12 caratteri"
-          className="mt-1 w-full rounded border-2 border-ink2 bg-white px-3 py-3 text-lg text-ink focus:border-ink focus:outline-none focus:ring-4 focus:ring-tape"
-        />
-      </label>
+          <label className="block font-bold text-ink">
+            Il tuo nickname
+            <input
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value.slice(0, 12))}
+              maxLength={12}
+              autoComplete="off"
+              placeholder="max 12 caratteri"
+              className="mt-1 w-full rounded-lg border-2 border-wood-600 bg-white px-3 py-3 text-lg text-ink focus:border-ink focus:outline-none focus:ring-4 focus:ring-gold"
+            />
+          </label>
 
-      <p className="font-semibold">Gli altri parlano di te al…</p>
-      <div className="flex gap-3">
-        {(['m', 'f'] as const).map((g) => (
-          <button
-            key={g}
-            onClick={() => setGender(g)}
-            className={`flex-1 rounded border-2 py-3 font-semibold transition ${
-              gender === g ? 'border-tape bg-tape text-ink' : 'border-mut text-white'
-            }`}
-          >
-            {g === 'm' ? 'maschile' : 'femminile'}
-          </button>
-        ))}
+          <p className="font-bold text-ink">Gli altri parlano di te al…</p>
+          <div className="flex gap-3">
+            {(['m', 'f'] as const).map((g) => (
+              <button
+                key={g}
+                onClick={() => setGender(g)}
+                className={`flex-1 rounded-lg border-2 py-3 font-bold transition ${
+                  gender === g
+                    ? 'border-wood-800 bg-gold text-ink shadow-md'
+                    : 'border-wood-600 bg-white/60 text-ink'
+                }`}
+              >
+                {g === 'm' ? 'maschile' : 'femminile'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {error && <p className="min-h-6 text-center font-bold text-stamp">{error}</p>}
+        <BigButton onClick={join} disabled={busy}>
+          {busy ? 'Attendi…' : 'Prendi posto al tavolo'}
+        </BigButton>
       </div>
-
-      {error && <p className="min-h-6 text-stamp">{error}</p>}
-      <BigButton onClick={join} disabled={busy}>
-        {busy ? 'Attendi…' : 'Entra'}
-      </BigButton>
     </div>
   )
 }
@@ -164,7 +177,6 @@ function LobbyPhone({
   const lobby = useLobby(room, playerKey)
   const [busy, setBusy] = useState(false)
 
-  // carica la stanza una volta, poi si aggiorna via realtime
   useEffect(() => {
     let cancelled = false
     supabase
@@ -217,96 +229,104 @@ function LobbyPhone({
 
   if (!room) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-mut">
-        Caricamento stanza…
+      <div className="felt felt-texture flex min-h-screen items-center justify-center">
+        <p className="font-display text-xl text-cream/80">Ci distribuiscono le carte…</p>
       </div>
     )
   }
 
   if (room.phase === 'started') {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-        <Tape>SI COMINCIA</Tape>
-        <p className="text-2xl">Partita iniziata. Tieni d'occhio i prossimi passaggi.</p>
+      <div className="felt felt-texture flex min-h-screen flex-col items-center justify-center gap-5 p-6 text-center">
+        <span className="stamp stamp-in bg-cream px-6 py-2 text-3xl">SI GIOCA!</span>
+        <p className="card-3d rounded-2xl p-5 text-xl font-bold text-ink">
+          Partita iniziata. Tieni d'occhio il telefono: arrivano le carte.
+        </p>
       </div>
     )
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col gap-4 p-5 pb-10">
-      <span className="self-start">
-        <Tape>Stanza {room.code}</Tape>
-      </span>
-      <h2 className="font-display text-3xl">Sala d'attesa</h2>
+    <div className="felt felt-texture min-h-screen p-5 pb-10">
+      <div className="mx-auto flex max-w-md flex-col gap-4">
+        <div className="flex items-center justify-between pt-2">
+          <h2 className="font-display text-2xl text-gold drop-shadow-[0_3px_0_rgba(0,0,0,0.4)]">
+            Al tavolo · {room.code}
+          </h2>
+          <span className="text-3xl">🃏</span>
+        </div>
 
-      <div className="divide-y divide-ink2 rounded border-2 border-ink2">
-        {lobby.players.map((p) => {
-          const online = lobby.isOnline(p)
-          return (
-            <div key={p.id} className={`flex items-center justify-between px-4 py-3 ${online ? '' : 'opacity-40'}`}>
-              <span className="font-semibold">
-                {p.nickname}
-                {p.player_key === playerKey && ' (tu)'}
-              </span>
-              <span className={p.ready ? 'text-ok' : 'text-mut'}>
-                {p.ready ? 'pronto' : online ? 'non pronto' : 'offline'}
-              </span>
-            </div>
-          )
-        })}
-      </div>
+        <div className="grid grid-cols-3 gap-2">
+          {lobby.players.map((p, i) => (
+            <PlayerCard
+              key={p.id}
+              nickname={p.nickname}
+              ready={p.ready}
+              online={lobby.isOnline(p)}
+              isMe={p.player_key === playerKey}
+              index={i}
+            />
+          ))}
+        </div>
 
-      <p className="text-sm text-mut">Servono almeno 4 giocatori, tutti pronti.</p>
+        <p className="text-center text-sm font-semibold text-cream/80">
+          Servono almeno 4 giocatori, tutti pronti. ({lobby.players.length}/12)
+        </p>
 
-      {me && (
-        <BigButton
-          variant={me.ready ? 'ok' : 'tape'}
-          disabled={busy}
+        {me && (
+          <BigButton
+            variant={me.ready ? 'green' : 'gold'}
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              try {
+                await setReady(me.id, !me.ready)
+              } catch (e) {
+                onFatal(e instanceof Error ? e.message : 'Errore di connessione.')
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            {me.ready ? 'Pronto ✓ (tocca per annullare)' : 'Sono pronto'}
+          </BigButton>
+        )}
+
+        {iAmHost && (
+          <BigButton
+            variant="green"
+            disabled={!enough || !allReady || busy}
+            onClick={async () => {
+              setBusy(true)
+              try {
+                await startGame(session.roomId, playerKey)
+              } catch (e) {
+                onFatal(e instanceof Error ? e.message : 'Errore di connessione.')
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            Inizia la partita
+          </BigButton>
+        )}
+        {iAmHost && (!enough || !allReady) && (
+          <p className="text-center text-sm font-semibold text-cream/80">
+            {enough ? 'Manca ancora qualcuno pronto.' : 'Servono almeno 4 giocatori.'}
+          </p>
+        )}
+
+        <button
+          className="mt-2 text-sm font-semibold text-cream/70 underline"
           onClick={async () => {
-            setBusy(true)
-            try {
-              await setReady(me.id, !me.ready)
-            } catch (e) {
-              onFatal(e instanceof Error ? e.message : 'Errore di connessione.')
-            } finally {
-              setBusy(false)
-            }
+            await leaveRoom(session.roomId, playerKey)
+            saveSession(null)
+            onExit()
           }}
         >
-          {me.ready ? 'Pronto ✓ (tocca per annullare)' : 'Sono pronto'}
-        </BigButton>
-      )}
-
-      {iAmHost && (
-        <BigButton disabled={!enough || !allReady || busy} onClick={async () => {
-          setBusy(true)
-          try {
-            await startGame(session.roomId, playerKey)
-          } catch (e) {
-            onFatal(e instanceof Error ? e.message : 'Errore di connessione.')
-          } finally {
-            setBusy(false)
-          }
-        }}>
-          Inizia la partita
-        </BigButton>
-      )}
-      {iAmHost && (!enough || !allReady) && (
-        <p className="text-center text-sm text-mut">
-          {enough ? 'Manca ancora qualcuno pronto.' : 'Servono almeno 4 giocatori.'}
-        </p>
-      )}
-
-      <button
-        className="mt-2 text-sm text-mut underline"
-        onClick={async () => {
-          await leaveRoom(session.roomId, playerKey)
-          saveSession(null)
-          onExit()
-        }}
-      >
-        Esci dalla stanza
-      </button>
+          Alzati dal tavolo
+        </button>
+      </div>
     </div>
   )
 }
